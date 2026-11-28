@@ -1,5 +1,15 @@
 # Changelog
 
+#### 1.1.8 (2026-11-28)
+
+**Fixes**
+
+- **Missing form backfill in the scheme-edit modal (introduced in 1.1.7)**: opening the modal via a scheme's "Edit" button —
+  - the **highlighter name was not filled in**, so the empty name tripped the "missing highlighter name" check on save and the name had to be retyped by hand;
+  - the **regex toggle was not backfilled**: the toggle itself stayed at its default off state (placeholder and "capture group" visibility were correct), so saving a regex scheme as-is would **silently downgrade `regex: true` to plain text matching**;
+  - both are now restored on open; added 19 `onOpen` backfill behaviour tests covering every form field (name/background hint/colour picker/description/query/regex toggle/tags/marks/CSS/title) to keep this class of omission out
+  - note: the fix landed minutes after 1.1.7 went out and the release assets were updated in place, so most downloads of 1.1.7 already include it; 1.1.8 mainly aligns the version number and the changelog
+
 #### 1.1.7 (2026-11-28)
 
 **New features**
