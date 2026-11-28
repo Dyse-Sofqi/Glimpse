@@ -76,6 +76,8 @@ export class HighlighterModal extends Modal {
     this.classInput.setPlaceholder("英文高亮器名称");
     this.classInput.inputEl.ariaLabel = "高亮器名称";
     this.classInput.inputEl.addClass("highlighter-name");
+    // 编辑回填：高亮器名称（保存以这个字段为准，漏填会覆盖成空名或写成另一条）
+    this.classInput.inputEl.value = existing?.class ?? options.editName ?? "";
 
     const colorWrapper = defineQueryUI.controlEl.createDiv("color-wrapper");
     // 背景色默认不预设：未选色时 color 落空串，静态高亮器会跳过背景色（static.ts buildStyles）
@@ -175,7 +177,10 @@ export class HighlighterModal extends Modal {
     });
 
     this.queryTypeInput.onChange(regex => this.syncRegexUI(regex));
-    this.syncRegexUI(!!existing?.regex);
+    // 编辑回填：正则开关本体也要归位 —— 只调 syncRegexUI 的话开关仍停在默认关，
+    // 直接保存会把 regex 方案静默降级成普通文本匹配
+    this.queryTypeInput.setValue(!!existing?.regex);
+    this.syncRegexUI(!!existing?.regex); // setValue 不保证触发 onChange，显式同步一次
 
     const customCSSWrapper = defineQueryUI.controlEl.createDiv("custom-css-wrapper");
     customCSSWrapper.createSpan("setting-item-name").setText("自定义 CSS");
