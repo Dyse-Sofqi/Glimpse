@@ -1,5 +1,3 @@
-import { createColorPicker } from "../color-picker";
-import { createCssEditor } from "../css-editor";
 import {
   ButtonComponent,
   Modal,
@@ -12,6 +10,7 @@ import {
 import Sortable from "sortablejs";
 import GlimpsePlugin from "../../main";
 import { ExportModal } from "../export";
+import { HighlighterModal } from "../highlighter-modal";
 import { ImportModal } from "../import";
 import { SettingTab } from "../ui";
 
@@ -29,195 +28,10 @@ function parseCssDeclarations(cssText: string): Record<string, string> {
   return props;
 }
 
-/** 自定义 CSS 输入框的默认示例 —— 仅作空内容时的占位提示，不会写进配置 */
-const CUSTOM_CSS_EXAMPLE = [
-  "示例：",
-  ".input-your-highlighter-name {",
-  "font-family: 'Segoe UI', 'Source Han Serif SC VF';",
-  "font-weight: 550;",
-  "}",
-].join("\n");
-
 export function render(containerEl: HTMLElement, plugin: GlimpsePlugin, tab: SettingTab) {
   const config = plugin.settings.staticHighlighter;
 
-  const defineQueryUI = new Setting(containerEl);
-  defineQueryUI
-    .setName("自定义样式设置")
-    .setClass("highlighter-definition")
-    .setDesc("样式名仅支持英文字符");
-
-  const classInput = new TextComponent(defineQueryUI.controlEl);
-  classInput.setPlaceholder("英文高亮器名称");
-  classInput.inputEl.ariaLabel = "高亮器名称";
-  classInput.inputEl.addClass("highlighter-name");
-
-  const colorWrapper = defineQueryUI.controlEl.createDiv("color-wrapper");
-  // 背景色默认不预设：未选色时 color 落空串，静态高亮器会跳过背景色（static.ts buildStyles）
-  const colorPicker = createColorPicker({
-    container: colorWrapper,
-    withAlpha: true,
-    label: "背景颜色",
-    onChange: hexa => {
-      // Pickr 在未指定透明度时给出 6 位十六进制，补上 A6 作为默认不透明度
-      const color = hexa.length === 6 ? `${hexa}A6` : hexa;
-      classInput.inputEl.setCssProps({ "--picker-bg": color, color: "var(--text-normal)" });
-    },
-    onClear: () => {
-      classInput.inputEl.setCssProps({ "--picker-bg": null, color: null });
-    },
-  });
-  tab.registerDisposable(colorPicker.destroy);
-
-  // 操作按钮紧跟「名称 + 色板」同一行：清空当前编辑 / 从剪贴板导入 / 保存
-  const actionWrapper = defineQueryUI.controlEl.createDiv("action-wrapper");
-
-  const resetBtn = new ButtonComponent(actionWrapper);
-  resetBtn
-    .setClass("action-button")
-    .setClass("action-button-reset")
-    .setIcon("refresh-ccw")
-    .setTooltip("清空当前编辑")
-    .onClick(() => resetForm());
-
-  const importBtn = new ButtonComponent(actionWrapper);
-  importBtn
-    .setClass("action-button")
-    .setClass("mod-cta")
-    .setIcon("clipboard-copy")
-    .setTooltip("从剪贴板导入")
-    .onClick(async () => {
-      try {
-        const text = await navigator.clipboard.readText();
-        const data = JSON.parse(text);
-        const entry = Object.entries(data?.queries || {})[0];
-        if (!entry) { new Notice("剪贴板数据格式无效"); return; }
-        const [name, opts] = entry;
-        classInput.inputEl.value = name;
-        colorPicker.setColor(opts.color || null); // 无颜色时清空，别让默认色残留
-        queryInput.inputEl.value = opts.query || "";
-        descInput.inputEl.value = opts.desc || "";
-        queryTypeInput.setValue(!!opts.regex);
-        syncRegexUI(!!opts.regex); // setValue 不保证触发 onChange，显式同步一次
-        Object.entries(marks).forEach(([key, m]) => {
-          m.toggle.setValue(opts.mark?.includes(key) ?? false);
-        });
-        tab.editor.setValue(opts.css ?? "");
-        new Notice(`已导入: ${name}`);
-      } catch (e) {
-        new Notice("剪贴板读取或解析失败");
-      }
-    });
-
-  const saveButton = new ButtonComponent(actionWrapper);
-  saveButton
-    .setClass("action-button")
-    .setClass("action-button-save")
-    .setClass("mod-cta")
-    .setIcon("save")
-    .setTooltip("保存")
-    .onClick(async () => {
-      const className = classInput.inputEl.value.replace(/ /g, "-");
-      const hexValue = colorPicker.getColor();
-      const queryValue = queryInput.inputEl.value;
-      const descValue = descInput.inputEl.value.trim();
-      const queryTypeValue = queryTypeInput.getValue();
-      const customCss = tab.editor.getValue();
-
-      const enabledMarks = Object.entries(marks)
-        .filter(([, m]) => m.toggle.getValue())
-        .map(([k]) => k);
-
-      if (className) {
-        if (!config.queryOrder.includes(className)) {
-          config.queryOrder.push(className);
-        }
-        config.queries[className] = {
-          class: className,
-          color: hexValue ?? "",
-          regex: queryTypeValue,
-          query: queryValue,
-          mark: enabledMarks,
-          css: customCss,
-          group: tab.activeGroup === "默认" ? undefined : tab.activeGroup,
-          desc: descValue || undefined,
-        };
-        await plugin.saveSettings();
-        plugin.updateStaticHighlighter();
-        plugin.updateCustomCSS();
-        plugin.updateStyles();
-        tab.display();
-      } else if (className && !hexValue) {
-        new Notice("缺少高亮器颜色值");
-      } else if (!className && hexValue) {
-        new Notice("缺少高亮器名称");
-      } else if (!/^-?[_a-zA-Z]+[_a-zA-Z0-9-]*$/.test(className)) {
-        new Notice("缺少高亮器名称");
-      } else {
-        new Notice("缺少高亮器设置值");
-      }
-    });
-
-  // 描述：备注该表达式匹配什么内容，仅用于设置页展示。另起一行排在名称之后
-  const descWrapper = defineQueryUI.controlEl.createDiv("desc-wrapper");
-  const descInput = new TextComponent(descWrapper);
-  descInput.setPlaceholder("描述（备注该表达式匹配的内容）");
-  descInput.inputEl.ariaLabel = "描述";
-  descInput.inputEl.addClass("glimpse-settings-desc");
-
-  const queryWrapper = defineQueryUI.controlEl.createDiv("query-wrapper");
-  const queryInput = new TextComponent(queryWrapper);
-  queryInput.setPlaceholder("搜索词");
-  queryInput.inputEl.addClass("glimpse-settings-query");
-
-  const queryTypeInput = new ToggleComponent(queryWrapper);
-  queryTypeInput.toggleEl.addClass("glimpse-settings-regex");
-  queryTypeInput.toggleEl.ariaLabel = "启用正则";
-
-  // mark toggles: match, line, start, end, group
-  const marksWrapper = defineQueryUI.controlEl.createDiv({ cls: "mark-wrapper" });
-  const marks: { [key: string]: { container: HTMLDivElement; toggle: ToggleComponent } } = {};
-  const toggleLabels: Record<string, string> = { match: "匹配", line: "父行", start: "开始", end: "结束", group: "捕获组" };
-  Object.entries(toggleLabels).forEach(([key, label]) => {
-    const item = marksWrapper.createDiv();
-    item.createSpan({ text: label });
-    const toggle = new ToggleComponent(item);
-    toggle.setValue(key === "match");
-    marks[key] = { container: item, toggle };
-  });
-
-  /** 正则开关联动：切换占位符文案与「捕获组」开关的显隐 */
-  const syncRegexUI = (regex: boolean) => {
-    queryInput.setPlaceholder(regex ? "搜索表达式" : "搜索词");
-    const groupToggle = marks["group"]?.container;
-    if (groupToggle) groupToggle.setCssProps({ visibility: regex ? "" : "hidden" });
-  };
-  queryTypeInput.onChange(syncRegexUI);
-  syncRegexUI(false);
-
-  const customCSSWrapper = defineQueryUI.controlEl.createDiv("custom-css-wrapper");
-  customCSSWrapper.createSpan("setting-item-name").setText("自定义 CSS");
-  const customCssEditor = createCssEditor({
-    container: customCSSWrapper,
-    placeholder: CUSTOM_CSS_EXAMPLE,
-  });
-  tab.editor = customCssEditor;
-  tab.registerDisposable(customCssEditor.destroy);
-
-  /** 放弃当前编辑，把「自定义样式设置」表单恢复为初始状态 */
-  function resetForm() {
-    classInput.inputEl.value = "";
-    classInput.inputEl.setCssProps({ "--picker-bg": null, color: null });
-    colorPicker.setColor(null);
-    descInput.inputEl.value = "";
-    queryInput.inputEl.value = "";
-    queryTypeInput.setValue(false);
-    syncRegexUI(false);
-    Object.entries(marks).forEach(([key, m]) => m.toggle.setValue(key === "match"));
-    tab.editor.setValue("");
-  }
-
-  // toolbar: toggle all, import, export
+  // toolbar: 全部启用/禁止、一键导入、一键导出、添加方案
   const toolbarEl = containerEl.createDiv({ cls: "glimpse-toolbar" });
 
   const allMatchOn = config.queryOrder.every(h => config.queries[h]?.mark?.includes("match") ?? true);
@@ -246,6 +60,11 @@ export function render(containerEl: HTMLElement, plugin: GlimpsePlugin, tab: Set
       queries: config.queries,
       groups: config.groups,
     }).open();
+  });
+
+  // 添加方案：弹出模态框新建，保存后落入当前分组（highlighter-modal.ts）
+  new ButtonComponent(toolbarEl).setClass("action-button").setButtonText("添加方案").onClick(() => {
+    new HighlighterModal(plugin.app, plugin, tab, { group: tab.activeGroup }).open();
   });
 
   // group tabs
@@ -407,6 +226,11 @@ export function render(containerEl: HTMLElement, plugin: GlimpsePlugin, tab: Set
       .setDesc((regex ? "搜索表达式: " : "搜索词: ") + query);
     // 描述另起一行，排在表达式下方
     if (note) setting.descEl.createDiv({ cls: "glimpse-highlighter-note", text: note });
+    // 标签约束也另起一行展示，让适用范围一眼可见
+    const tagsNote = config.queries[highlighter].tags?.trim();
+    if (tagsNote) {
+      setting.descEl.createDiv({ cls: "glimpse-highlighter-note", text: `文档标签: ${tagsNote}` });
+    }
 
     // drag handle
     const dragIcon = setting.settingEl.createEl("span");
@@ -437,20 +261,9 @@ export function render(containerEl: HTMLElement, plugin: GlimpsePlugin, tab: Set
           .setClass("action-button-edit")
           .setIcon("pencil")
           .setTooltip("编辑")
-          .onClick(async evt => {
-            const options = config.queries[highlighter];
-            classInput.inputEl.value = highlighter;
-            colorPicker.setColor(options.color || null); // 无颜色时清空，别让上一次的颜色残留
-            queryInput.inputEl.value = options.query;
-            descInput.inputEl.value = options.desc ?? "";
-            queryTypeInput.setValue(options.regex);
-            syncRegexUI(options.regex); // setValue 不保证触发 onChange，显式同步一次
-            // restore mark toggle states
-            Object.entries(marks).forEach(([key, m]) => {
-              m.toggle.setValue(options.mark?.includes(key) ?? true);
-            });
-            tab.editor.setValue(options.css ?? "");
-            containerEl.scrollTop = 0;
+          .onClick(() => {
+            // 编辑走同一个模态框（回填既有方案；保存时保留原分组，重命名会迁移位置）
+            new HighlighterModal(plugin.app, plugin, tab, { editName: highlighter }).open();
           });
       })
       .addButton(button => {

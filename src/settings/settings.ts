@@ -31,6 +31,8 @@ export interface SearchQuery {
   group?: string;
   /** 备注该表达式匹配什么内容，仅用于设置页展示，不参与匹配 */
   desc?: string;
+  /** 文档标签约束：仅对 frontmatter tags 含指定标签的文档生效（逗号分隔多个，任一命中即生效）；undefined = 不约束 */
+  tags?: string;
 }
 export interface SearchQueries {
   [key: string]: SearchQuery;

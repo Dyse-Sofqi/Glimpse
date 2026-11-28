@@ -37,6 +37,9 @@ export const queriesSchema = {
         regex: {
           type: "boolean",
         },
+        tags: {
+          type: "string",
+        },
       },
       required: ["class", "color", "query", "regex"],
       type: "object",

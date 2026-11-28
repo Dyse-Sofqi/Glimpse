@@ -299,7 +299,9 @@
 }
 
 .modal.mod-settings .glimpse-settings .pcr-button,
-.modal.mod-settings .glimpse-settings .color-wrapper {
+.modal.mod-settings .glimpse-settings .color-wrapper,
+.modal-glimpse-define .glimpse-settings .pcr-button,
+.modal-glimpse-define .glimpse-settings .color-wrapper {
   margin: 0;
   padding: 0;
   /* fixing a weird primary style that caused the picker to be oblong */
@@ -308,7 +310,8 @@
   --scale-2-4: 0;
 }
 
-.modal.mod-settings .glimpse-settings .setting-item .pickr button.pcr-button {
+.modal.mod-settings .glimpse-settings .setting-item .pickr button.pcr-button,
+.modal-glimpse-define .glimpse-settings .setting-item .pickr button.pcr-button {
   border-radius: 50px;
   overflow: hidden;
   border: 2px solid var(--background-modifier-border);
@@ -338,6 +341,182 @@
 }
 
 /* #endregion description */
+
+/* #region document tag constraint */
+
+/* 文档标签约束独占一行，排在「搜索词 + 正则」之后 */
+.glimpse-settings .tags-wrapper {
+  display: flex;
+  flex-basis: 100%;
+}
+
+/* 编辑器外框：对齐原生多值属性的盒子（细边框圆角，聚焦时边框提亮） */
+.glimpse-settings .glimpse-tags-editor {
+  position: relative;
+  display: flex;
+  flex-grow: 100;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  align-items: center;
+  padding: 2px 4px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s, 4px);
+  background-color: var(--background-primary);
+  /* Obsidian 的 .setting-item-control 自带 text-align: end（设置控件靠右排），
+     会沿继承链渗进输入框、胶囊与候选弹层 —— 必须在这里显式抵消回左对齐 */
+  text-align: start;
+}
+
+.glimpse-settings .glimpse-tags-editor:focus-within {
+  border-color: var(--background-modifier-border-focus);
+}
+
+/* 胶囊：复刻 style tuner「属性」页 tags（即原生属性面板标签）的样式 —— 底色文字取
+   主题 tag 变量；圆角固定 999px 保证永远是胶囊形（--tag-radius 在扁盒上会算成椭圆） */
+.glimpse-settings .glimpse-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--size-2-1, 2px);
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 20px;
+  padding: 1px 0;
+  border-radius: 999px;
+  background-color: var(--tag-background, var(--background-modifier-hover));
+  color: var(--tag-color, var(--text-accent));
+  font-size: var(--font-ui-small, 13px);
+  line-height: 1.3;
+}
+
+.glimpse-settings .glimpse-tag-pill:hover {
+  background-color: var(--tag-background-hover, var(--background-modifier-active-hover, var(--background-modifier-hover)));
+}
+
+/* 退格选中的那一枚（复刻原生多值属性：先选中，再按一次才删除） */
+.glimpse-settings .glimpse-tag-pill.is-selected {
+  background-color: var(--text-selection);
+  box-shadow: 0 0 0 1px var(--interactive-accent);
+}
+
+.glimpse-settings .glimpse-tag-pill-label {
+  margin-inline-start: var(--tag-padding-x, 0.6em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 删除按钮：必须显式给宽高 —— 全局 button 规则带 height: var(--input-height)（30px），
+   不覆盖的话这个按钮会把胶囊顶成椭圆 */
+.glimpse-settings button.glimpse-tag-pill-remove {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-s, 4px);
+  background: transparent;
+  box-shadow: none;
+  margin-inline-end: min(var(--size-2-3, 6px), var(--tag-padding-x, 0.65em));
+  color: var(--tag-color, var(--text-accent));
+  line-height: 1;
+  cursor: default;
+}
+
+/* 全局 .svg-icon 带 margin-right，清零避免删除符号偏一边 */
+.glimpse-settings .glimpse-tag-pill-remove .svg-icon {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+.glimpse-settings button.glimpse-tag-pill-remove:hover {
+  background: transparent;
+  box-shadow: none;
+  color: var(--tag-color-hover, var(--tag-color, var(--text-accent)));
+}
+
+.glimpse-settings input.glimpse-tags-input {
+  flex: 1 1 6em;
+  height: 24px;
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius-s, 4px);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--font-ui-small, 13px);
+}
+
+.glimpse-settings input.glimpse-tags-input::placeholder {
+  color: var(--text-faint);
+}
+
+/* 候选弹层：挂在编辑器盒子正下方，配色沿用插件里 .gm-folder-suggestions 的下拉外观 */
+.glimpse-settings .glimpse-tags-suggest {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 100;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.glimpse-settings .glimpse-tags-suggest.is-open {
+  display: block;
+}
+
+.glimpse-settings .glimpse-tags-suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: var(--font-ui-small);
+  color: var(--text-normal);
+  cursor: pointer;
+  transition: background 0.1s;
+  /* 名称 span 被 flex 拉伸占满整行，text-align: end 继承进来会让文字贴到右侧，
+     这里显式声明，不依赖上层的选择器 */
+  text-align: start;
+}
+
+/* 悬停高亮：候选项只有鼠标点击才应用，hover 给出可点的位置反馈 */
+.glimpse-settings .glimpse-tags-suggest-item:hover {
+  background: var(--background-modifier-hover);
+}
+
+.glimpse-settings .glimpse-tags-suggest-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右侧使用次数：帮助确认「频率排序」确实在生效 */
+.glimpse-settings .glimpse-tags-suggest-count {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.glimpse-settings .glimpse-tags-suggest-empty {
+  padding: 5px 8px;
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  cursor: default;
+}
+
+/* #endregion document tag constraint */
 
 /* #region search term & save */
 
@@ -495,6 +674,13 @@
   place-items: center;
 }
 
+/* 胶囊编辑器里的输入框不走移动端「输入框占满整行」的通用规则：
+   它在 flex 包裹层里要跟胶囊同排流式换行 */
+.is-mobile .glimpse-settings .glimpse-tags-editor input {
+  width: unset;
+  margin: 0;
+}
+
 .is-mobile .glimpse-settings .setting-item-control select,
 .is-mobile .glimpse-settings .setting-item-control input,
 .is-mobile .glimpse-settings .setting-item-control textarea,
@@ -581,6 +767,35 @@
 }
 
 /* #endregion persistent highlighters sortable ui */
+
+/* #region highlighter define modal */
+
+/* 方案编辑模态框（新增 / 编辑共用）：表单样式整体复用 .glimpse-settings（contentEl
+   上挂同类名），这里只做模态框本身的少量修正。不用 .modal-glimpse —— 那是导入/导出
+   弹窗的专用段（button 边距、textarea 覆盖），套在表单上会打架 */
+
+/* 给「名称 + 色板 + 操作图标」一行、描述、搜索词、胶囊、mark 开关、CSS 编辑器
+   留出舒适宽度；窄窗口仍可整体滚动 */
+.modal-glimpse-define {
+  width: min(720px, 92vw);
+}
+
+/* 标题下的表单不再有设置页的行距，给首行留点呼吸感 */
+.modal-glimpse-define .glimpse-settings .highlighter-definition {
+  margin-top: 4px;
+}
+
+/* 底部按钮行：右对齐，与 Obsidian 原生模态框按钮习惯一致 */
+.modal-glimpse-define .modal-content .setting-item:last-child {
+  border-top: 1px solid var(--background-modifier-border);
+}
+
+.modal-glimpse-define .modal-content .setting-item:last-child .setting-item-control {
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* #endregion highlighter define modal */
 
 /* #endregion settings tab */
 

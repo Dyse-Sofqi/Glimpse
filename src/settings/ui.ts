@@ -1,6 +1,5 @@
 import { App, PluginSettingTab } from "obsidian";
 import GlimpsePlugin from "../main";
-import type { ValueEditor } from "./css-editor";
 import { render as renderPersistent } from "./tabs/persistent-ui";
 import { render as renderSelection } from "./tabs/selection-ui";
 import { render as renderTeleprompter } from "./tabs/teleprompter-ui";
@@ -27,7 +26,6 @@ const MAIN_TABS: MainTab[] = [
 
 export class SettingTab extends PluginSettingTab {
   plugin: GlimpsePlugin;
-  editor!: ValueEditor;
   /** 持久高亮当前选中的分组 */
   activeGroup: string = "默认";
   /** 正在拖拽的高亮器名称（跨分组拖放时临时记录） */

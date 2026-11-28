@@ -1,5 +1,20 @@
 # Changelog
 
+#### 1.1.7 (2026-11-28)
+
+**New features**
+
+- **Document tag constraint — limit where a highlighter applies**: the persistent-highlight scheme editor gains a "document tag constraint" field. Leave it empty for no constraint; once filled, the scheme only applies to documents whose frontmatter `tags` contain the given tag. Nested tags match by hierarchy: a parent level (`books`), a middle segment (`reading`), the leaf segment, or the full path (`books/reading/scifi`) all hit. Multiple tags (comma separated) match if any one of them hits; comparison is case-insensitive and tolerates a `#` prefix
+  - Zero data migration: schemes without a `tags` field mean "no constraint" — after upgrading, behaviour is byte-for-byte what it was before; the constraint filters at the decoration layer, so custom CSS scoped to the scheme's class is constrained too
+- **Tag pill editor**: the constraint input becomes a pill editor (styled after Style Tuner's "Properties" tags view, i.e. the native properties panel) — the suggestion dropdown is ranked by **vault-wide usage frequency** with the count shown on the right and filters as you type; **Enter only confirms what you typed**, applying a suggestion requires an explicit mouse click (typing the leaf segment and pressing Enter yields the leaf; click the full nested path in the dropdown when you want it); pills carry a × removal button, Backspace selects the last pill before deleting, unconfirmed input is committed on blur, and already-added tags are excluded from suggestions; full-width commas and pasted comma strings split automatically
+- **"Custom style settings" moves into a modal**: the settings page no longer hosts a permanent form — the toolbar gains an "Add scheme" button (saved into the current group), and each scheme's "Edit" button opens the same modal
+  - Edit mode supports renaming: the old entry is removed, `queryOrder` keeps its position, and the original group is preserved (editing from another group's view never reassigns the group); a rename collision is rejected
+  - Save validation tightened: invalid names (Chinese characters, special characters) are no longer silently accepted — the old form's validation chain had dead branches that let non-English names through
+
+**Fixes**
+
+- **Suggestion dropdown rendered right-aligned**: Obsidian's `.setting-item-control` ships `text-align: end` (setting controls sit flush right), which leaked down the inheritance chain into the dropdown — the flex-stretched name span right-aligned its own text, visually aligning the whole list to the right. Explicitly declared `text-align: start` on the editor box and suggestion items to cancel it
+
 #### 1.1.6 (2026-10-28)
 
 **Fixes**
